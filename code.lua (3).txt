@@ -1,0 +1,816 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+local Lighting = game:GetService("Lighting")
+
+local player = Players.LocalPlayer
+local coreGui = game:GetService("CoreGui")
+
+if coreGui:FindFirstChild("TowerVisualProGui") then
+    coreGui.TowerVisualProGui:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "TowerVisualProGui"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = coreGui
+
+-- Темы оформления
+local Themes = {
+    {
+        Name = "Midnight Purple",
+        Bg = Color3.fromRGB(20, 20, 28),
+        Top = Color3.fromRGB(28, 28, 38),
+        Btn = Color3.fromRGB(40, 40, 54),
+        Accent = Color3.fromRGB(115, 85, 235),
+        Active = Color3.fromRGB(52, 155, 98),
+        Stroke = Color3.fromRGB(135, 110, 255),
+        Text = Color3.fromRGB(245, 245, 255),
+        SubText = Color3.fromRGB(165, 165, 185)
+    },
+    {
+        Name = "Cyber Cyan",
+        Bg = Color3.fromRGB(16, 23, 30),
+        Top = Color3.fromRGB(22, 32, 42),
+        Btn = Color3.fromRGB(32, 46, 58),
+        Accent = Color3.fromRGB(0, 185, 225),
+        Active = Color3.fromRGB(20, 175, 145),
+        Stroke = Color3.fromRGB(60, 220, 255),
+        Text = Color3.fromRGB(238, 250, 255),
+        SubText = Color3.fromRGB(150, 185, 200)
+    },
+    {
+        Name = "Crimson Dark",
+        Bg = Color3.fromRGB(26, 17, 20),
+        Top = Color3.fromRGB(36, 22, 26),
+        Btn = Color3.fromRGB(50, 32, 37),
+        Accent = Color3.fromRGB(215, 55, 75),
+        Active = Color3.fromRGB(60, 160, 100),
+        Stroke = Color3.fromRGB(245, 85, 105),
+        Text = Color3.fromRGB(255, 242, 245),
+        SubText = Color3.fromRGB(195, 160, 168)
+    },
+    {
+        Name = "Emerald Mint",
+        Bg = Color3.fromRGB(17, 26, 22),
+        Top = Color3.fromRGB(23, 36, 30),
+        Btn = Color3.fromRGB(33, 50, 42),
+        Accent = Color3.fromRGB(45, 185, 115),
+        Active = Color3.fromRGB(40, 155, 205),
+        Stroke = Color3.fromRGB(85, 225, 155),
+        Text = Color3.fromRGB(240, 255, 246),
+        SubText = Color3.fromRGB(150, 190, 170)
+    }
+}
+
+local currentThemeIndex = 1
+local currentTheme = Themes[currentThemeIndex]
+
+local themedFrames = {}
+local themedTops = {}
+local themedButtons = {}
+local themedAccents = {}
+local themedStrokes = {}
+local themedLabels = {}
+local themedSubLabels = {}
+local activeToggleButtons = {}
+
+local function registerThemeObject(kind, obj)
+    if kind == "frame" then table.insert(themedFrames, obj)
+    elseif kind == "top" then table.insert(themedTops, obj)
+    elseif kind == "btn" then table.insert(themedButtons, obj)
+    elseif kind == "accent" then table.insert(themedAccents, obj)
+    elseif kind == "stroke" then table.insert(themedStrokes, obj)
+    elseif kind == "label" then table.insert(themedLabels, obj)
+    elseif kind == "sub" then table.insert(themedSubLabels, obj)
+    end
+end
+
+-- Главное окно
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 316, 0, 430)
+MainFrame.Position = UDim2.new(0.5, -158, 0.5, -215)
+MainFrame.BackgroundColor3 = currentTheme.Bg
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 14)
+registerThemeObject("frame", MainFrame)
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = currentTheme.Stroke
+MainStroke.Thickness = 1.4
+MainStroke.Transparency = 0.35
+MainStroke.Parent = MainFrame
+registerThemeObject("stroke", MainStroke)
+
+-- Свёрнутый круг при закрытии меню
+local BubbleBtn = Instance.new("TextButton")
+BubbleBtn.Name = "BubbleToggle"
+BubbleBtn.Size = UDim2.new(0, 54, 0, 54)
+BubbleBtn.Position = UDim2.new(0.08, 0, 0.45, 0)
+BubbleBtn.BackgroundColor3 = currentTheme.Accent
+BubbleBtn.Text = "⚡"
+BubbleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+BubbleBtn.Font = Enum.Font.GothamBold
+BubbleBtn.TextSize = 22
+BubbleBtn.Active = true
+BubbleBtn.Draggable = true
+BubbleBtn.Visible = false
+BubbleBtn.Parent = ScreenGui
+Instance.new("UICorner", BubbleBtn).CornerRadius = UDim.new(1, 0)
+registerThemeObject("accent", BubbleBtn)
+
+local BubbleStroke = Instance.new("UIStroke")
+BubbleStroke.Color = currentTheme.Stroke
+BubbleStroke.Thickness = 2
+BubbleStroke.Parent = BubbleBtn
+registerThemeObject("stroke", BubbleStroke)
+
+-- Заголовок и кнопки управления
+local TopBar = Instance.new("Frame")
+TopBar.Size = UDim2.new(1, -12, 0, 42)
+TopBar.Position = UDim2.new(0, 6, 0, 6)
+TopBar.BackgroundColor3 = currentTheme.Top
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 10)
+registerThemeObject("top", TopBar)
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -120, 1, 0)
+Title.Position = UDim2.new(0, 12, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "🗼 TOWER & VISUAL PRO"
+Title.TextColor3 = currentTheme.Text
+Title.TextSize = 14
+Title.Font = Enum.Font.GothamBold
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = TopBar
+registerThemeObject("label", Title)
+
+local SubBadge = Instance.new("TextLabel")
+SubBadge.Size = UDim2.new(0, 150, 0, 14)
+SubBadge.Position = UDim2.new(0, 12, 0, 24)
+SubBadge.BackgroundTransparency = 1
+SubBadge.Text = "Theme: " .. currentTheme.Name
+SubBadge.TextColor3 = currentTheme.SubText
+SubBadge.TextSize = 10
+SubBadge.Font = Enum.Font.GothamMedium
+SubBadge.TextXAlignment = Enum.TextXAlignment.Left
+SubBadge.Parent = TopBar
+registerThemeObject("sub", SubBadge)
+
+local ThemeBtn = Instance.new("TextButton")
+ThemeBtn.Size = UDim2.new(0, 66, 0, 28)
+ThemeBtn.Position = UDim2.new(1, -104, 0.5, -14)
+ThemeBtn.BackgroundColor3 = currentTheme.Accent
+ThemeBtn.Text = "🎨 Theme"
+ThemeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ThemeBtn.Font = Enum.Font.GothamBold
+ThemeBtn.TextSize = 11
+ThemeBtn.Parent = TopBar
+Instance.new("UICorner", ThemeBtn).CornerRadius = UDim.new(0, 7)
+registerThemeObject("accent", ThemeBtn)
+
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 30, 0, 28)
+MinimizeBtn.Position = UDim2.new(1, -34, 0.5, -14)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(205, 55, 70)
+MinimizeBtn.Text = "✕"
+MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.TextSize = 13
+MinimizeBtn.Parent = TopBar
+Instance.new("UICorner", MinimizeBtn).CornerRadius = UDim.new(0, 7)
+
+MinimizeBtn.MouseButton1Click:Connect(function()
+    BubbleBtn.Position = UDim2.new(
+        MainFrame.Position.X.Scale,
+        MainFrame.Position.X.Offset + 12,
+        MainFrame.Position.Y.Scale,
+        MainFrame.Position.Y.Offset + 12
+    )
+    MainFrame.Visible = false
+    BubbleBtn.Visible = true
+end)
+
+BubbleBtn.MouseButton1Click:Connect(function()
+    MainFrame.Position = UDim2.new(
+        BubbleBtn.Position.X.Scale,
+        math.clamp(BubbleBtn.Position.X.Offset - 12, 10, 1500),
+        BubbleBtn.Position.Y.Scale,
+        math.clamp(BubbleBtn.Position.Y.Offset - 12, 10, 900)
+    )
+    BubbleBtn.Visible = false
+    MainFrame.Visible = true
+end)
+
+-- Вкладки Tower и Visual
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(1, -16, 0, 32)
+TabBar.Position = UDim2.new(0, 8, 0, 54)
+TabBar.BackgroundColor3 = currentTheme.Top
+TabBar.Parent = MainFrame
+Instance.new("UICorner", TabBar).CornerRadius = UDim.new(0, 8)
+registerThemeObject("top", TabBar)
+
+local TowerTabBtn = Instance.new("TextButton")
+TowerTabBtn.Size = UDim2.new(0.5, -6, 1, -6)
+TowerTabBtn.Position = UDim2.new(0, 3, 0, 3)
+TowerTabBtn.BackgroundColor3 = currentTheme.Accent
+TowerTabBtn.Text = "🗼 Tower"
+TowerTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+TowerTabBtn.Font = Enum.Font.GothamBold
+TowerTabBtn.TextSize = 13
+TowerTabBtn.Parent = TabBar
+Instance.new("UICorner", TowerTabBtn).CornerRadius = UDim.new(0, 6)
+
+local VisualTabBtn = Instance.new("TextButton")
+VisualTabBtn.Size = UDim2.new(0.5, -6, 1, -6)
+VisualTabBtn.Position = UDim2.new(0.5, 3, 0, 3)
+VisualTabBtn.BackgroundColor3 = currentTheme.Btn
+VisualTabBtn.Text = "✨ Visual"
+VisualTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+VisualTabBtn.Font = Enum.Font.GothamBold
+VisualTabBtn.TextSize = 13
+VisualTabBtn.Parent = TabBar
+Instance.new("UICorner", VisualTabBtn).CornerRadius = UDim.new(0, 6)
+
+local TowerPage = Instance.new("ScrollingFrame")
+TowerPage.Size = UDim2.new(1, -16, 1, -96)
+TowerPage.Position = UDim2.new(0, 8, 0, 90)
+TowerPage.BackgroundTransparency = 1
+TowerPage.BorderSizePixel = 0
+TowerPage.ScrollBarThickness = 4
+TowerPage.ScrollBarImageColor3 = currentTheme.Accent
+TowerPage.CanvasSize = UDim2.new(0, 0, 0, 0)
+TowerPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+TowerPage.Visible = true
+TowerPage.Parent = MainFrame
+
+local TowerLayout = Instance.new("UIListLayout")
+TowerLayout.Padding = UDim.new(0, 6)
+TowerLayout.Parent = TowerPage
+
+local VisualPage = Instance.new("ScrollingFrame")
+VisualPage.Size = UDim2.new(1, -16, 1, -96)
+VisualPage.Position = UDim2.new(0, 8, 0, 90)
+VisualPage.BackgroundTransparency = 1
+VisualPage.BorderSizePixel = 0
+VisualPage.ScrollBarThickness = 4
+VisualPage.ScrollBarImageColor3 = currentTheme.Accent
+VisualPage.CanvasSize = UDim2.new(0, 0, 0, 0)
+VisualPage.AutomaticCanvasSize = Enum.AutomaticSize.Y
+VisualPage.Visible = false
+VisualPage.Parent = MainFrame
+
+local VisualLayout = Instance.new("UIListLayout")
+VisualLayout.Padding = UDim.new(0, 6)
+VisualLayout.Parent = VisualPage
+
+local isTowerTab = true
+local function refreshTabColors()
+    TowerTabBtn.BackgroundColor3 = isTowerTab and currentTheme.Accent or currentTheme.Btn
+    VisualTabBtn.BackgroundColor3 = (not isTowerTab) and currentTheme.Accent or currentTheme.Btn
+    TowerPage.ScrollBarImageColor3 = currentTheme.Accent
+    VisualPage.ScrollBarImageColor3 = currentTheme.Accent
+end
+
+local function setTab(toTower)
+    isTowerTab = toTower
+    TowerPage.Visible = isTowerTab
+    VisualPage.Visible = not isTowerTab
+    refreshTabColors()
+end
+
+TowerTabBtn.MouseButton1Click:Connect(function()
+    setTab(true)
+end)
+
+VisualTabBtn.MouseButton1Click:Connect(function()
+    setTab(false)
+end)
+
+local function applyTheme(theme)
+    currentTheme = theme
+    SubBadge.Text = "Theme: " .. theme.Name
+
+    for _, f in ipairs(themedFrames) do
+        if f and f.Parent then f.BackgroundColor3 = theme.Bg end
+    end
+    for _, t in ipairs(themedTops) do
+        if t and t.Parent then t.BackgroundColor3 = theme.Top end
+    end
+    for _, b in ipairs(themedButtons) do
+        if b and b.Parent then
+            if not activeToggleButtons[b] then
+                b.BackgroundColor3 = theme.Btn
+            else
+                b.BackgroundColor3 = theme.Active
+            end
+        end
+    end
+    for _, a in ipairs(themedAccents) do
+        if a and a.Parent then a.BackgroundColor3 = theme.Accent end
+    end
+    for _, s in ipairs(themedStrokes) do
+        if s and s.Parent then s.Color = theme.Stroke end
+    end
+    for _, l in ipairs(themedLabels) do
+        if l and l.Parent then l.TextColor3 = theme.Text end
+    end
+    for _, sl in ipairs(themedSubLabels) do
+        if sl and sl.Parent then sl.TextColor3 = theme.SubText end
+    end
+    refreshTabColors()
+end
+
+ThemeBtn.MouseButton1Click:Connect(function()
+    currentThemeIndex = (currentThemeIndex % #Themes) + 1
+    applyTheme(Themes[currentThemeIndex])
+end)
+
+local function makeButton(parent, text, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -4, 0, 36)
+    btn.BackgroundColor3 = currentTheme.Btn
+    btn.Text = text
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamMedium
+    btn.TextSize = 13
+    btn.Parent = parent
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
+
+    local st = Instance.new("UIStroke")
+    st.Color = currentTheme.Stroke
+    st.Thickness = 1
+    st.Transparency = 0.72
+    st.Parent = btn
+
+    registerThemeObject("btn", btn)
+    registerThemeObject("stroke", st)
+
+    btn.MouseButton1Click:Connect(function()
+        callback(btn)
+    end)
+    return btn
+end
+
+local function setToggleState(btn, isOn)
+    activeToggleButtons[btn] = isOn or nil
+    btn.BackgroundColor3 = isOn and currentTheme.Active or currentTheme.Btn
+end
+
+-- ================= ВКЛАДКА TOWER =================
+local speedBoost = false
+local jumpBoost = false
+local infJump = false
+local noclip = false
+local antiAfk = false
+local killBypass = false
+local safeFloorEnabled = false
+local savedCFrame = nil
+local modifiedKillParts = {}
+local safeFloorPart = nil
+
+local function applyMovementStats()
+    local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+    if hum then
+        hum.WalkSpeed = speedBoost and 24 or 16
+        hum.UseJumpPower = true
+        hum.JumpPower = jumpBoost and 65 or 50
+    end
+end
+
+player.CharacterAdded:Connect(function()
+    task.wait(0.25)
+    applyMovementStats()
+end)
+
+makeButton(TowerPage, "⚡ Speed Boost (24): OFF", function(btn)
+    speedBoost = not speedBoost
+    btn.Text = speedBoost and "⚡ Speed Boost (24): ON" or "⚡ Speed Boost (24): OFF"
+    setToggleState(btn, speedBoost)
+    applyMovementStats()
+end)
+
+makeButton(TowerPage, "🦘 Jump Boost (65): OFF", function(btn)
+    jumpBoost = not jumpBoost
+    btn.Text = jumpBoost and "🦘 Jump Boost (65): ON" or "🦘 Jump Boost (65): OFF"
+    setToggleState(btn, jumpBoost)
+    applyMovementStats()
+end)
+
+UserInputService.JumpRequest:Connect(function()
+    if infJump then
+        local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+        if hum then
+            hum:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end
+end)
+
+makeButton(TowerPage, "🕊️ Infinite Jump: OFF", function(btn)
+    infJump = not infJump
+    btn.Text = infJump and "🕊️ Infinite Jump: ON" or "🕊️ Infinite Jump: OFF"
+    setToggleState(btn, infJump)
+end)
+
+RunService.Stepped:Connect(function()
+    if noclip and player.Character then
+        for _, part in ipairs(player.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+makeButton(TowerPage, "👻 NoClip: OFF", function(btn)
+    noclip = not noclip
+    btn.Text = noclip and "👻 NoClip: ON" or "👻 NoClip: OFF"
+    setToggleState(btn, noclip)
+end)
+
+local function setKillBypass(enabled)
+    if enabled then
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") then
+                local n = string.lower(obj.Name)
+                if string.find(n, "kill") or string.find(n, "lava") or string.find(n, "death") or string.find(n, "damage") or string.find(n, "spike") then
+                    if not modifiedKillParts[obj] then
+                        modifiedKillParts[obj] = {
+                            CanTouch = obj.CanTouch,
+                            CanCollide = obj.CanCollide,
+                            Transparency = obj.Transparency
+                        }
+                    end
+                    obj.CanTouch = false
+                    obj.CanCollide = false
+                    obj.Transparency = math.max(obj.Transparency, 0.65)
+                end
+            end
+        end
+    else
+        for part, old in pairs(modifiedKillParts) do
+            if part and part.Parent then
+                part.CanTouch = old.CanTouch
+                part.CanCollide = old.CanCollide
+                part.Transparency = old.Transparency
+            end
+        end
+        modifiedKillParts = {}
+    end
+end
+
+makeButton(TowerPage, "🛡️ Soft Kill Bypass: OFF", function(btn)
+    killBypass = not killBypass
+    btn.Text = killBypass and "🛡️ Soft Kill Bypass: ON" or "🛡️ Soft Kill Bypass: OFF"
+    setToggleState(btn, killBypass)
+    setKillBypass(killBypass)
+end)
+
+-- Безопасная платформа под ногами
+RunService.Heartbeat:Connect(function()
+    if safeFloorEnabled and player.Character then
+        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            if not safeFloorPart then
+                safeFloorPart = Instance.new("Part")
+                safeFloorPart.Name = "TowerSafeFloorPart"
+                safeFloorPart.Size = Vector3.new(9, 1, 9)
+                safeFloorPart.Anchored = true
+                safeFloorPart.CanCollide = true
+                safeFloorPart.Material = Enum.Material.Neon
+                safeFloorPart.Color = currentTheme.Accent
+                safeFloorPart.Transparency = 0.45
+                safeFloorPart.Parent = workspace
+            end
+            safeFloorPart.Color = currentTheme.Accent
+            safeFloorPart.CFrame = CFrame.new(hrp.Position.X, hrp.Position.Y - 3.6, hrp.Position.Z)
+        end
+    elseif safeFloorPart then
+        safeFloorPart:Destroy()
+        safeFloorPart = nil
+    end
+end)
+
+makeButton(TowerPage, "🟦 Safe Floor: OFF", function(btn)
+    safeFloorEnabled = not safeFloorEnabled
+    btn.Text = safeFloorEnabled and "🟦 Safe Floor: ON" or "🟦 Safe Floor: OFF"
+    setToggleState(btn, safeFloorEnabled)
+end)
+
+makeButton(TowerPage, "⬆️ TP Up (+15)", function(btn)
+    local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        hrp.CFrame = hrp.CFrame + Vector3.new(0, 15, 0)
+    end
+end)
+
+makeButton(TowerPage, "📌 Save Position", function(btn)
+    local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        savedCFrame = hrp.CFrame
+        btn.Text = "📌 Position Saved!"
+        task.delay(1, function()
+            if btn and btn.Parent then
+                btn.Text = "📌 Save Position"
+            end
+        end)
+    end
+end)
+
+makeButton(TowerPage, "⏩ TP to Saved Position", function(btn)
+    local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if hrp and savedCFrame then
+        hrp.CFrame = savedCFrame + Vector3.new(0, 2, 0)
+    else
+        btn.Text = "⚠️ Сначала сохрани точку"
+        task.delay(1.2, function()
+            if btn and btn.Parent then
+                btn.Text = "⏩ TP to Saved Position"
+            end
+        end)
+    end
+end)
+
+player.Idled:Connect(function()
+    if antiAfk then
+        VirtualUser:CaptureController()
+        VirtualUser:ClickButton2(Vector2.new())
+    end
+end)
+
+makeButton(TowerPage, "💤 Anti-AFK: OFF", function(btn)
+    antiAfk = not antiAfk
+    btn.Text = antiAfk and "💤 Anti-AFK: ON" or "💤 Anti-AFK: OFF"
+    setToggleState(btn, antiAfk)
+end)
+
+makeButton(TowerPage, "🚀 FPS Boost (Low GFX)", function(btn)
+    pcall(function()
+        Lighting.GlobalShadows = false
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("BasePart") then
+                v.Material = Enum.Material.SmoothPlastic
+            elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
+                v.Enabled = false
+            end
+        end
+    end)
+    btn.Text = "🚀 FPS Boost: Applied!"
+    setToggleState(btn, true)
+end)
+
+-- ================= ВКЛАДКА VISUAL =================
+local worldParticlesPart = nil
+local worldEmitter = nil
+local activeParticleMode = nil
+
+local function setWorldParticles(mode, color1, color2, rate, speedMin, speedMax, sizeStart, sizeEnd)
+    local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not worldParticlesPart then
+        worldParticlesPart = Instance.new("Part")
+        worldParticlesPart.Name = "VisualWorldParticlesAnchor"
+        worldParticlesPart.Size = Vector3.new(32, 1, 32)
+        worldParticlesPart.Anchored = true
+        worldParticlesPart.CanCollide = false
+        worldParticlesPart.Transparency = 1
+        worldParticlesPart.Parent = workspace
+
+        worldEmitter = Instance.new("ParticleEmitter")
+        worldEmitter.Parent = worldParticlesPart
+    end
+
+    worldEmitter.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, color1),
+        ColorSequenceKeypoint.new(1, color2)
+    })
+    worldEmitter.Size = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, sizeStart or 0.4),
+        NumberSequenceKeypoint.new(1, sizeEnd or 0.05)
+    })
+    worldEmitter.Lifetime = NumberRange.new(2.2, 4.2)
+    worldEmitter.Rate = rate or 65
+    worldEmitter.Speed = NumberRange.new(speedMin or 3, speedMax or 7)
+    worldEmitter.SpreadAngle = Vector2.new(180, 180)
+    worldEmitter.Enabled = true
+    activeParticleMode = mode
+
+    if hrp then
+        worldParticlesPart.CFrame = CFrame.new(hrp.Position + Vector3.new(0, 9, 0))
+    end
+end
+
+local function disableWorldParticles()
+    activeParticleMode = nil
+    if worldEmitter then
+        worldEmitter.Enabled = false
+    end
+end
+
+RunService.Heartbeat:Connect(function()
+    if activeParticleMode and worldParticlesPart and player.Character then
+        local hrp = player.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            worldParticlesPart.CFrame = CFrame.new(hrp.Position + Vector3.new(0, 9, 0))
+        end
+    end
+end)
+
+local neonBtn, snowBtn, fireBtn
+
+local function syncParticleButtons()
+    setToggleState(neonBtn, activeParticleMode == "neon")
+    setToggleState(snowBtn, activeParticleMode == "snow")
+    setToggleState(fireBtn, activeParticleMode == "fire")
+    neonBtn.Text = (activeParticleMode == "neon") and "✨ Частицы Неон: ON" or "✨ Частицы: Неон / Звёзды"
+    snowBtn.Text = (activeParticleMode == "snow") and "❄️ Частицы Снег: ON" or "❄️ Частицы: Снег / Пепел"
+    fireBtn.Text = (activeParticleMode == "fire") and "🔥 Частицы Искры: ON" or "🔥 Частицы: Огонь / Искры"
+end
+
+neonBtn = makeButton(VisualPage, "✨ Частицы: Неон / Звёзды", function()
+    if activeParticleMode == "neon" then
+        disableWorldParticles()
+    else
+        setWorldParticles("neon", Color3.fromRGB(115, 225, 255), Color3.fromRGB(215, 110, 255), 75, 2, 6, 0.45, 0.05)
+    end
+    syncParticleButtons()
+end)
+
+snowBtn = makeButton(VisualPage, "❄️ Частицы: Снег / Пепел", function()
+    if activeParticleMode == "snow" then
+        disableWorldParticles()
+    else
+        setWorldParticles("snow", Color3.fromRGB(245, 250, 255), Color3.fromRGB(175, 200, 230), 85, 4, 8, 0.35, 0.1)
+    end
+    syncParticleButtons()
+end)
+
+fireBtn = makeButton(VisualPage, "🔥 Частицы: Огонь / Искры", function()
+    if activeParticleMode == "fire" then
+        disableWorldParticles()
+    else
+        setWorldParticles("fire", Color3.fromRGB(255, 180, 50), Color3.fromRGB(255, 65, 35), 80, 4, 9, 0.4, 0.05)
+    end
+    syncParticleButtons()
+end)
+
+local skyModes = {
+    {
+        Name = "🌌 Небо: Космос / Неон",
+        ClockTime = 19.2,
+        Ambient = Color3.fromRGB(90, 55, 140),
+        OutdoorAmbient = Color3.fromRGB(120, 70, 165),
+        FogColor = Color3.fromRGB(65, 35, 105),
+        FogEnd = 420
+    },
+    {
+        Name = "🌅 Небо: Золотой закат",
+        ClockTime = 17.8,
+        Ambient = Color3.fromRGB(165, 105, 85),
+        OutdoorAmbient = Color3.fromRGB(245, 155, 105),
+        FogColor = Color3.fromRGB(230, 145, 105),
+        FogEnd = 520
+    },
+    {
+        Name = "🌙 Небо: Полночь",
+        ClockTime = 0.3,
+        Ambient = Color3.fromRGB(30, 42, 82),
+        OutdoorAmbient = Color3.fromRGB(35, 50, 92),
+        FogColor = Color3.fromRGB(14, 18, 38),
+        FogEnd = 300
+    },
+    {
+        Name = "☀️ Небо: Обычный день",
+        ClockTime = 14,
+        Ambient = Color3.fromRGB(128, 128, 128),
+        OutdoorAmbient = Color3.fromRGB(128, 128, 128),
+        FogColor = Color3.fromRGB(191, 191, 191),
+        FogEnd = 100000
+    }
+}
+
+local skyIndex = 0
+makeButton(VisualPage, "🌤️ Сменить небо / свет", function(btn)
+    skyIndex = (skyIndex % #skyModes) + 1
+    local m = skyModes[skyIndex]
+    Lighting.ClockTime = m.ClockTime
+    Lighting.Ambient = m.Ambient
+    Lighting.OutdoorAmbient = m.OutdoorAmbient
+    Lighting.FogColor = m.FogColor
+    Lighting.FogEnd = m.FogEnd
+    btn.Text = m.Name
+end)
+
+local fovIndex = 1
+local fovValues = {70, 90, 110, 120}
+makeButton(VisualPage, "🎥 Камера FOV: 70", function(btn)
+    fovIndex = (fovIndex % #fovValues) + 1
+    local f = fovValues[fovIndex]
+    if workspace.CurrentCamera then
+        workspace.CurrentCamera.FieldOfView = f
+    end
+    btn.Text = "🎥 Камера FOV: " .. tostring(f)
+end)
+
+local fullbright = false
+local oldBrightness = Lighting.Brightness
+makeButton(VisualPage, "💡 Fullbright: OFF", function(btn)
+    fullbright = not fullbright
+    if fullbright then
+        oldBrightness = Lighting.Brightness
+        Lighting.Brightness = 3
+        Lighting.ClockTime = 14
+        btn.Text = "💡 Fullbright: ON"
+        setToggleState(btn, true)
+    else
+        Lighting.Brightness = oldBrightness
+        btn.Text = "💡 Fullbright: OFF"
+        setToggleState(btn, false)
+    end
+end)
+
+local chromaEnabled = false
+local chromaHue = 0
+RunService.RenderStepped:Connect(function(dt)
+    if chromaEnabled then
+        chromaHue = (chromaHue + dt * 0.25) % 1
+        local col = Color3.fromHSV(chromaHue, 0.75, 1)
+        Lighting.OutdoorAmbient = col
+        Lighting.FogColor = col
+        Lighting.FogEnd = 480
+    end
+end)
+
+makeButton(VisualPage, "🌈 Chroma / Rainbow Aura: OFF", function(btn)
+    chromaEnabled = not chromaEnabled
+    btn.Text = chromaEnabled and "🌈 Chroma / Rainbow Aura: ON" or "🌈 Chroma / Rainbow Aura: OFF"
+    setToggleState(btn, chromaEnabled)
+end)
+
+local espEnabled = false
+local espFolder = Instance.new("Folder")
+espFolder.Name = "VisualPlayerESP"
+espFolder.Parent = coreGui
+
+local function refreshESP(enable)
+    espFolder:ClearAllChildren()
+    if not enable then return end
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= player and plr.Character then
+            local hl = Instance.new("Highlight")
+            hl.Name = plr.Name
+            hl.Adornee = plr.Character
+            hl.FillColor = currentTheme.Accent
+            hl.OutlineColor = Color3.fromRGB(255, 255, 255)
+            hl.FillTransparency = 0.5
+            hl.OutlineTransparency = 0
+            hl.Parent = espFolder
+        end
+    end
+end
+
+makeButton(VisualPage, "👁️ Подсветка игроков (ESP): OFF", function(btn)
+    espEnabled = not espEnabled
+    btn.Text = espEnabled and "👁️ Подсветка игроков (ESP): ON" or "👁️ Подсветка игроков (ESP): OFF"
+    setToggleState(btn, espEnabled)
+    refreshESP(espEnabled)
+end)
+
+Players.PlayerAdded:Connect(function()
+    if espEnabled then
+        task.wait(1)
+        refreshESP(true)
+    end
+end)
+
+makeButton(VisualPage, "🔄 Сбросить визуалы", function(btn)
+    disableWorldParticles()
+    syncParticleButtons()
+    chromaEnabled = false
+    espEnabled = false
+    refreshESP(false)
+    fullbright = false
+    Lighting.Brightness = oldBrightness
+    Lighting.ClockTime = 14
+    Lighting.Ambient = Color3.fromRGB(128, 128, 128)
+    Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+    Lighting.FogColor = Color3.fromRGB(191, 191, 191)
+    Lighting.FogEnd = 100000
+    if workspace.CurrentCamera then
+        workspace.CurrentCamera.FieldOfView = 70
+    end
+    btn.Text = "🔄 Визуалы сброшены!"
+    task.delay(1, function()
+        if btn and btn.Parent then
+            btn.Text = "🔄 Сбросить визуалы"
+        end
+    end)
+end)
